@@ -1,0 +1,55 @@
+CS417 Assignment 4 - Class Diagram Changes
+Carl Lauderdale V
+
+Changes from the class diagram provided with the assignment.
+
+ADDED
+- Product (abstract): common base for anything that can be sold or put in
+  an ItemList. Holds name, ID, departmentID; declares price().
+  [Composite: Component]
+- Bundle: a combination of Products from a single department. Price is the
+  sum of its parts. Contains Products, so bundles can nest.
+  [Composite: Composite]
+- Bundle::Iterator: walks every Item inside a Bundle, through nested
+  bundles and promos. [Iterator]
+- Promo (abstract): wraps a Product and changes its price. [Decorator]
+- PercentOff, FlatOff: concrete Promos (percentage off, flat amount off).
+- DepartmentObserver (interface): onNewItem(), onPriceDrop(). [Observer]
+- Receipt: returned by Store::exit() at checkout.
+
+CHANGED
+- Store [Singleton]
+  + instance()            (constructor is now private)
+  + enterDepartment(), findDepartment(), isInStore()
+  ~ exit() now returns a Receipt
+- Department [Observer: Subject, Factory Method]
+  + addItem(), reducePrice(), findProduct()
+  + createCombo()         builds a Bundle from this department's products
+  + combos
+  + watchItem()           subscribe to price drops on one item
+  + dealRule()
+  + applyPromos()         protected factory method, overridden per department
+  ~ observers split into two lists: new-item observers and price watchers
+- Books, Music, Software, Video
+  + each overrides applyPromos() with its own combo deal
+- Item
+  ~ now inherits from Product [Composite: Leaf]
+  ~ price can only be changed through Department::reducePrice()
+- ItemList, ShoppingCart, WishList
+  ~ hold Products instead of Items, so combos can go in a cart or wish list
+  + total() on ItemList
+- Customer
+  ~ now implements DepartmentObserver [Observer: Concrete Observer]
+  + notifications
+
+RELATIONSHIPS
+- Item, Bundle, Promo inherit from Product
+- Bundle contains 2..* Products
+- Promo wraps 1 Product
+- Customer implements DepartmentObserver
+- Department notifies 0..* DepartmentObservers
+- ItemList contains 0..* Products (was Items)
+
+NOTES
+- Only base-price drops (reducePrice) notify watchers; promos do not.
+- Promos are created only by a department's applyPromos(), never directly.
